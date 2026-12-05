@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <!-- Replaced by `flutter build web --base-href` (e.g. /hezarfen-pwa/ on GitHub Pages). -->
+  <base href="/hezarfen-pwa/">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Hezarfen: kişisel yapay zekâ işletim sistemi">
+  <meta name="referrer" content="no-referrer">
+
+  <!--
+    Content Security Policy. The GitHub token lives in this page, so:
+    - scripts only from this origin (build with --csp --no-web-resources-cdn, no CDN),
+      'wasm-unsafe-eval' is needed by the CanvasKit renderer;
+    - network only to api.github.com, plus Google's font CDN that Flutter uses for
+      glyph fallback (fonts, never scripts);
+    - no forms, no plugins, no foreign base URL.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'wasm-unsafe-eval';
+    connect-src 'self' https://api.github.com https://fonts.gstatic.com;
+    font-src 'self' https://fonts.gstatic.com data:;
+    img-src 'self' data: blob:;
+    style-src 'self' 'unsafe-inline';
+    worker-src 'self' blob:;
+    manifest-src 'self';
+    object-src 'none';
+    base-uri 'self';
+    form-action 'none'">
+
+  <!-- iPhone: "Ana Ekrana Ekle" opens full screen like an app. -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Hezarfen">
+  <meta name="theme-color" content="#1B4F72">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Hezarfen</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

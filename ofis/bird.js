@@ -1,9 +1,9 @@
 // The Simurg: lives on the fountain, flies to whoever starts working.
 import * as T from './vendor/three.js';
 
-const TEAL = '#128583';
-const RED = '#bf3b27';
-const GOLD = '#e5a93b';
+const TEAL = '#2b8587';
+const RED = '#ab432f';
+const GOLD = '#d6a24a';
 
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 

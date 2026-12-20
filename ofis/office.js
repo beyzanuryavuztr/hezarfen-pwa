@@ -3,7 +3,7 @@
 // touches the network or the stored token.
 import * as T from './vendor/three.js';
 import { Bird } from './bird.js';
-import { buildCampus, C } from './model.js';
+import { buildCampus, C, tone } from './model.js';
 import { People } from './people.js';
 import { makePlan } from './plan.js';
 
@@ -12,24 +12,26 @@ const CSS = `
 .ofis{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:OfisFigtree,system-ui,sans-serif;color:#12264a}
 .ofis canvas{position:absolute;inset:0;display:block;outline:none}
 .ofis .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.ofis .tag{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;font-size:11.5px;line-height:1;font-weight:650;transition:opacity .2s}
-.ofis .room{padding:5px 7px;border-radius:8px;background:rgba(255,255,255,.93)}
-.ofis .room.busy{background:#e5a93b}
-.ofis .who{padding:5px 8px;border-radius:8px;background:rgba(18,38,74,.88);color:#fff;font-weight:560}
-.ofis .who.busy{background:#e5a93b;color:#12264a;font-weight:700}
+.ofis .tag{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;font-size:11px;line-height:1;font-weight:600;transition:opacity .2s}
+.ofis .room{display:flex;align-items:center;gap:5px;padding:5px 8px 5px 6px;border-radius:99px;background:rgba(255,255,255,.9);color:#1b2945;box-shadow:0 1px 5px rgba(27,41,69,.16)}
+.ofis .room::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tone)}
+.ofis .room.busy{background:#1b2945;color:#fff}
+.ofis .room.busy::before{background:#e7b75f}
+.ofis .who{padding:5px 8px;border-radius:99px;background:rgba(27,41,69,.84);color:#fff;font-weight:550}
+.ofis .who.busy{background:#e7b75f;color:#1b2945;font-weight:700}
 .ofis button{pointer-events:auto;font-family:inherit;border:0;cursor:pointer;color:inherit}
 .ofis button:focus-visible{outline:3px solid #e5a93b;outline-offset:2px}
-.ofis .post{padding:9px 12px;border-radius:10px;background:#bf3b27;color:#fff;font-weight:700}
-.ofis .home{position:absolute;right:12px;bottom:12px;height:44px;padding:0 16px;border-radius:12px;background:#12264a;color:#fff;font-size:14px;font-weight:650;transition:opacity .25s}
+.ofis .post{padding:9px 12px;border-radius:99px;box-shadow:0 2px 10px rgba(27,41,69,.25);background:#ab432f;color:#fff;font-weight:700}
+.ofis .home{position:absolute;right:12px;bottom:12px;height:44px;padding:0 16px;border-radius:99px;background:#1b2945;color:#fff;font-size:14px;font-weight:650;transition:opacity .25s}
 .ofis .hint{position:absolute;left:12px;bottom:12px;max-width:62%;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.93);font-size:13px;line-height:1.35;transition:opacity .5s;pointer-events:none}
 .ofis .off{opacity:0;pointer-events:none!important}`;
 
 /** Light by the hour: sky top, sky bottom, sun, its power, fill, its power, lamps. */
 const LIGHT = {
-  dawn: ['#9cc4e4', '#f9dfbd', '#ffd9a8', 2.3, '#dbe6f5', 1.7, 0.25],
-  day: ['#86c3ec', '#e2f2f8', '#fff4df', 2.7, '#e6f0fa', 1.9, 0],
-  dusk: ['#3f5c9c', '#eda777', '#ffab73', 1.9, '#b9c3e6', 1.4, 0.7],
-  night: ['#0f2148', '#31518f', '#9db8f2', 1.0, '#8ea6dc', 1.25, 1],
+  dawn: ['#c3d3e2', '#f6e6d3', '#ffdcb4', 2.7, '#e4eaf4', 1.95, 0.35],
+  day: ['#c9d8e4', '#f4f3ef', '#fff1da', 2.9, '#eef2f7', 2.1, 0],
+  dusk: ['#4a5d8f', '#e3b596', '#ffc293', 1.9, '#c0c8e2', 1.75, 0.8],
+  night: ['#0e1a35', '#2b3f6b', '#a9bdf0', 0.9, '#8ea2d4', 1.2, 1],
 };
 const lightAt = (h) => {
   if (h >= 6 && h < 9) return 'dawn';
@@ -38,6 +40,20 @@ const lightAt = (h) => {
 };
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 const LENS = 32;
+
+/** What a monitor shows: a side bar, a title and lines of text. The instance colour tints it. */
+function screenTexture() {
+  const c = Object.assign(document.createElement('canvas'), { width: 128, height: 72 });
+  const g = c.getContext('2d');
+  g.fillStyle = '#8f9aab'; g.fillRect(0, 0, 128, 72);
+  g.fillStyle = '#6f7b90'; g.fillRect(0, 0, 26, 72);
+  g.fillStyle = '#fff'; g.fillRect(36, 10, 48, 7);
+  g.fillStyle = '#dfe6f0';
+  [78, 62, 70, 40, 56].forEach((w, i) => g.fillRect(36, 25 + i * 9, w, 3.5));
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
 
 /** Throws when the device has no WebGL; the app then shows the list view. */
 export function mountOffice(onEvent) {
@@ -53,6 +69,7 @@ class Office {
     this.host = host;
     this.renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.toneMapping = T.NeutralToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -64,7 +81,7 @@ class Office {
     const div = (className, textContent = '') => Object.assign(document.createElement('div'), { className, textContent });
     this.root = div('ofis');
     this.tags = div('tags');
-    this.hint = div('hint', 'Döndürmek için sürükle, yakınlaşmak için iki parmağını aç. Odaya ya da kişiye dokun.');
+    this.hint = div('hint', 'Sürükleyip döndür, iki parmakla yakınlaş. Odaya dokun.');
     this.home = this.button('home off', 'Tüm ofis', () => this.goHome());
     this.root.append(canvas, this.tags, this.hint, this.home);
     host.append(this.root);
@@ -76,7 +93,8 @@ class Office {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.05;
-    this.sun.shadow.intensity = 0.72;
+    this.sun.shadow.radius = 3.5;
+    this.sun.shadow.intensity = 0.62;
     this.fill = new T.HemisphereLight('#fff', '#b9a98c', 1.5);
     this.glow = new T.PointLight('#ffcf80', 0, 11, 1.4);
     this.scene.add(this.sun, this.sun.target, this.fill, this.glow);
@@ -152,7 +170,7 @@ class Office {
   addSigns(desks) {
     const m = new T.Matrix4();
     const p = new T.Vector3();
-    this.screens = new T.InstancedMesh(new T.PlaneGeometry(0.74, 0.42), new T.MeshBasicMaterial(), desks.length);
+    this.screens = new T.InstancedMesh(new T.PlaneGeometry(0.74, 0.42), new T.MeshBasicMaterial({ map: screenTexture() }), desks.length);
     desks.forEach((d, i) => {
       m.makeRotationY(d.rot).setPosition(d.desk.x, 0, d.desk.z);
       p.set(0, 1.15, -0.212).applyMatrix4(m);
@@ -179,6 +197,7 @@ class Office {
   addTags() {
     this.roomTags = this.plan.rooms.filter((r) => r.desks.length).map((room) => {
       const el = this.button('tag room off', room.name, () => this.focusRoom(room));
+      el.style.setProperty('--tone', tone(room.id));
       this.tags.append(el);
       return { el, room, at: new T.Vector3(room.center.x, 2.6, room.center.z) };
     });
@@ -238,7 +257,7 @@ class Office {
     const low = key === 'dawn' || key === 'dusk';
     this.sun.position.set(low ? -46 : -26, low ? 34 : 58, key === 'dusk' ? -18 : 26);
     const c = new T.Color();
-    this.campus.spots.forEach((s, i) => this.pools.setColorAt(i, c.setScalar(lamps * (s.room ? 0.28 : 0.6))));
+    this.campus.spots.forEach((s, i) => this.pools.setColorAt(i, c.setScalar(lamps * (s.room ? 0.42 : 0.5))));
     this.pools.instanceColor.needsUpdate = true;
     this.pools.visible = lamps > 0;
   }
@@ -253,7 +272,7 @@ class Office {
     this.camera.updateProjectionMatrix();
     if (this.plan) {
       // The building fills the width of the screen.
-      this.far = (this.plan.width * 0.74) / (Math.tan((LENS * Math.PI) / 360) * Math.min(1, w / h));
+      this.far = (this.plan.width * 0.69) / (Math.tan((LENS * Math.PI) / 360) * Math.min(1, w / h));
       this.controls.maxDistance = this.far * 1.25;
       if (this.atHome) this.apply(this.homeView());
     }
@@ -261,7 +280,7 @@ class Office {
   }
 
   homeView() {
-    return { target: new T.Vector3(0, 0, 0.5), distance: this.far, theta: Math.PI / 4 - 0.12, phi: this.camera.aspect < 1 ? 0.74 : 0.88 };
+    return { target: new T.Vector3(0, 0, 0.5), distance: this.far, theta: 0.46, phi: this.camera.aspect < 1 ? 0.76 : 0.88 };
   }
 
   goHome() {
@@ -421,6 +440,7 @@ class Office {
       if (Math.abs(want - w.height) < 0.002) continue;
       w.height = this.still ? want : w.height + (want - w.height) * Math.min(1, dt * 7);
       w.group.scale.y = w.height;
+      w.band.scale.y = 1 / w.height;
       w.parts.visible = w.height > 0.85;
       this.renderer.shadowMap.needsUpdate = true;
     }
@@ -479,7 +499,7 @@ class Office {
     }
     const { x, z } = this.campus.post;
     for (const t of this.whoTags) if (t.busy) put(t.el, t.person.x, 2.05, t.person.z, true);
-    put(this.post, x, 1.2, z, this.decisions > 0 && !this.replay);
+    put(this.post, x, 0.2, z, this.decisions > 0 && !this.replay);
     for (const t of this.roomTags) put(t.el, t.at.x, t.at.y, t.at.z, !near, 1, [0, -14, 14, -27, 27]);
     for (const t of this.whoTags) if (!t.busy) put(t.el, t.person.x, 1.95, t.person.z, near);
   }

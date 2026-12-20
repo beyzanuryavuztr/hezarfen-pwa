@@ -5,8 +5,8 @@ import { pathToDesk } from './plan.js';
 
 const SKIN = ['#f2c9a5', '#e0ac84', '#c98e66', '#f7d9bf'];
 const HAIR = ['#2b2118', '#5a3a22', '#8c5a2b', '#1c2740', '#b5763a'];
-const SHIRT = ['#1d4e9e', '#128583', '#bf3b27', '#e5a93b', '#6c7fb8', '#3e6e5c', '#f1ece0'];
-const TROUSER = ['#26334d', '#3d4a63', '#5b4a3f'];
+const SHIRT = ['#2f4f86', '#3d7d7c', '#a4523f', '#c99c55', '#7886a8', '#55735f', '#ece6da'];
+const TROUSER = ['#2a3348', '#474f60', '#5d5046'];
 /** A stable small hash: the same agent always looks the same. */
 export const looks = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) & 0x3fffffff, 7);
 
@@ -38,13 +38,15 @@ export class People {
     const legs = (h) => TROUSER[(h >> 7) % 3];
     const dark = () => '#1b2233';
     this.parts = {
-      torso: make(new T.CapsuleGeometry(0.2, 0.24, 4, 12).scale(1, 1, 0.8), shirt),
-      head: make(new T.SphereGeometry(0.23, 16, 12), skin),
-      cap: make(new T.SphereGeometry(0.25, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52).rotateX(0.42), hair),
-      long: make(new T.CapsuleGeometry(0.19, 0.2, 3, 10).scale(1.12, 1, 0.55), hair),
-      bun: make(new T.SphereGeometry(0.115, 10, 8), hair),
-      eyeL: make(new T.SphereGeometry(0.028, 6, 5), dark),
-      eyeR: make(new T.SphereGeometry(0.028, 6, 5), dark),
+      torso: make(new T.CapsuleGeometry(0.185, 0.3, 4, 14).scale(1, 1, 0.74), shirt),
+      head: make(new T.SphereGeometry(0.185, 18, 14).scale(0.94, 1.1, 1), skin),
+      neck: make(new T.CylinderGeometry(0.07, 0.085, 0.16, 10), skin),
+      collar: make(new T.TorusGeometry(0.1, 0.032, 6, 14).rotateX(Math.PI / 2), () => '#fbf9f4'),
+      cap: make(new T.SphereGeometry(0.205, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(0.96, 1.1, 1.02).rotateX(0.42), hair),
+      long: make(new T.CapsuleGeometry(0.155, 0.2, 3, 12).scale(1.12, 1, 0.55), hair),
+      bun: make(new T.SphereGeometry(0.09, 10, 8), hair),
+      eyeL: make(new T.SphereGeometry(0.018, 6, 5), dark),
+      eyeR: make(new T.SphereGeometry(0.018, 6, 5), dark),
       armL: make(limb(0.066, 0.3), shirt),
       armR: make(limb(0.066, 0.3), shirt),
       handL: make(new T.SphereGeometry(0.07, 8, 6), skin),
@@ -159,21 +161,23 @@ export class People {
     const y = hip + 0.27;
     this.put('torso', i, 0, y + breath, lean * 0.2, lean);
     const nod = busy ? Math.sin(t * 2.1) * 0.05 : 0;
-    const hy = y + 0.5 + breath;
+    const hy = y + 0.56 + breath;
+    this.put('neck', i, 0, y + 0.38 + breath, lean * 0.45, lean);
+    this.put('collar', i, 0, y + 0.325 + breath, lean * 0.4, lean);
     const hz = lean * 0.55;
     this.put('head', i, 0, hy, hz, nod);
     this.put('cap', i, 0, hy + 0.02, hz + 0.015, nod);
     const style = p.h % 3;
-    this.put('long', i, 0, hy - 0.12, hz + 0.15, nod, 0, style === 1);
-    this.put('bun', i, 0, hy + 0.2, hz + 0.2, nod, 0, style === 2);
+    this.put('long', i, 0, hy - 0.11, hz + 0.12, nod, 0, style === 1);
+    this.put('bun', i, 0, hy + 0.15, hz + 0.18, nod, 0, style === 2);
     const open = Math.sin(t * 1.3) < 0.995;
-    this.put('eyeL', i, -0.085, hy + 0.01, hz - 0.215, 0, 0, open);
-    this.put('eyeR', i, 0.085, hy + 0.01, hz - 0.215, 0, 0, open);
+    this.put('eyeL', i, -0.062, hy + 0.01, hz - 0.176, 0, 0, open);
+    this.put('eyeR', i, 0.062, hy + 0.01, hz - 0.176, 0, 0, open);
     for (const [s, arm, hand] of [[-1, 'armL', 'handL'], [1, 'armR', 'handR']]) {
       let rx = walk ? stride * s * 0.7 : busy ? 1.25 + Math.sin(t * 13 + s * 1.7) * 0.1 : 0.75;
       if (s > 0) rx += sip * 1.25;
-      const ax = s * 0.245;
-      const ay = y + 0.2;
+      const ax = s * 0.222;
+      const ay = y + 0.23;
       this.put(arm, i, ax, ay, lean * 0.4, rx, s * 0.12);
       this.put(hand, i, ax + s * 0.04, ay - Math.cos(rx) * 0.37, lean * 0.4 - Math.sin(rx) * 0.37);
     }

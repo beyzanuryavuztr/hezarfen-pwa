@@ -1,4 +1,4 @@
-// The 3D office. The Flutter app calls createOffice(host, onEvent) and then
+// The 3D office. The Flutter app calls mountOffice(onEvent) and then
 // talks in JSON strings: see lib/widgets/office_3d_web.dart. Nothing here
 // touches the network or the stored token.
 import * as T from './vendor/three.js';
@@ -40,13 +40,17 @@ const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 const LENS = 32;
 
 /** Throws when the device has no WebGL; the app then shows the list view. */
-export function createOffice(host, onEvent) {
+export function mountOffice(onEvent) {
+  const host = document.createElement('div');
+  Object.assign(host.style, { position: 'fixed', display: 'none' });
+  document.body.append(host);
   return new Office(host, (message) => onEvent(JSON.stringify(message)));
 }
 
 class Office {
   constructor(host, emit) {
     this.emit = emit;
+    this.host = host;
     this.renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
@@ -98,19 +102,23 @@ class Office {
     return b;
   }
 
-  /** {type:'staff', departments}, {type:'state', ...} or {type:'active', on} */
+  /** {type:'staff', departments}, {type:'state', ...}, {type:'active', on}, {type:'place', x, y, w, h, front} or {type:'dispose'} */
   send(text) {
     const m = JSON.parse(text);
     if (m.type === 'staff') this.build(m.departments);
     else if (m.type === 'state') this.update(m);
     else if (m.type === 'active') {
       this.active = m.on;
+      this.host.style.display = m.on ? 'block' : 'none';
       this.wake();
+    } else if (m.type === 'place') {
+      // In front it takes the touches, behind the app a sheet can cover it.
+      Object.assign(this.host.style, { left: `${m.x}px`, top: `${m.y}px`, width: `${m.w}px`, height: `${m.h}px`, zIndex: m.front ? 1 : -1 });
     } else if (m.type === 'dispose') {
       this.active = false;
       this.renderer.dispose();
       this.renderer.forceContextLoss(); // phones allow only a few live contexts
-      this.root.remove();
+      this.host.remove();
     }
   }
 
@@ -170,7 +178,7 @@ class Office {
 
   addTags() {
     this.roomTags = this.plan.rooms.filter((r) => r.desks.length).map((room) => {
-      const el = this.button('tag room', room.name, () => this.focusRoom(room));
+      const el = this.button('tag room off', room.name, () => this.focusRoom(room));
       this.tags.append(el);
       return { el, room, at: new T.Vector3(room.center.x, 2.6, room.center.z) };
     });

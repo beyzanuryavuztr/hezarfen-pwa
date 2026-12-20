@@ -43,6 +43,8 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <!-- Read by lib/widgets/safe_insets_web.dart: the strips iPhone keeps for itself. -->
+  <div id="safe-area" aria-hidden="true" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
